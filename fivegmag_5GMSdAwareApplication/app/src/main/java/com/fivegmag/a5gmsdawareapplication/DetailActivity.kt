@@ -206,11 +206,16 @@ class DetailActivity : AppCompatActivity() {
         mediaSessionHandlerAdapter = adapter
         adapter.setL4sTransportStackPresent(intent.getBooleanExtra(EXTRA_L4S_CAPABLE, false))
         if (intent.getBooleanExtra(EXTRA_QOS_MONITORING, false)) {
-            adapter.setQosMonitoringResultsConsumer { id, results -> Log.i("5GMS-App", "QoS monitoring results of [$id]: $results") }
+            adapter.setQosMonitoringResultsConsumer { id, results ->
+                val json = results?.let { QosMonitoringReportJson.toJson(it) } ?: "null"
+                Log.i("5GMS-App", "QoS monitoring results of [$id]: $json")
+                showQosResults(json)
+            }
         }
         adapter.initialize(this) {
             onConnectionToMediaSessionHandlerEstablished()
         }
+        showQosState()
     }
 
     // The answers and notification events of the general client API (TS 26.510 V19.2.0 clause 11.2)
@@ -273,6 +278,8 @@ class DetailActivity : AppCompatActivity() {
                 BitRateRecommendationUse.ceilingOfNotification(id, mediaDeliverySessionIdentifier, payload.getString(SessionHandlerBundleKeys.RECOMMENDED_DOWNLINK_BIT_RATE))
                     ?.let { limitVideoBitrate(it) }
             }
+            if (event == SessionHandlerEvents.DynamicPolicy.L4S_ENABLED) updateEnablement(true, null)
+            if (event == SessionHandlerEvents.DynamicPolicy.QOS_MONITORING_ENABLED) updateEnablement(null, true)
             if (event in policyEvents) {
                 logPolicy(event + " " + payload.keySet().filter { it != SessionHandlerBundleKeys.EVENT && it != SessionHandlerBundleKeys.MEDIA_DELIVERY_SESSION_IDENTIFIER }
                     .joinToString { k -> k + "=" + payload.get(k) })
@@ -327,6 +334,29 @@ class DetailActivity : AppCompatActivity() {
         }
     }
 
+    // The latest QoS monitoring results with the time of reception, and the L4S and QoS monitoring state as the client received them
+    private var qosResultsLine = "none received"
+    private var l4sEnabled: Boolean? = null
+    private var qosMonitoringEnabled: Boolean? = null
+
+    private fun showQosResults(json: String) {
+        qosResultsLine = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + " " + json
+        showQosState()
+    }
+
+    private fun updateEnablement(l4s: Boolean?, qosMonitoring: Boolean?) {
+        if (l4s != null) l4sEnabled = l4s
+        if (qosMonitoring != null) qosMonitoringEnabled = qosMonitoring
+        showQosState()
+    }
+
+    private fun showQosState() = runOnUiThread {
+        fun state(value: Boolean?) = when (value) { true -> "yes"; false -> "no"; null -> "unknown" }
+        findViewById<TextView>(R.id.policyQosState)?.text =
+            "L4S enabled (l4SEnabled): ${state(l4sEnabled)}\nQoS monitoring enabled (qoSMonitoringEnabled): ${state(qosMonitoringEnabled)}\n" +
+                "QoS monitoring results: $qosResultsLine"
+    }
+
     private fun logPolicy(line: String) {
         Log.i("5GMS-App", line)
         policyLines.addLast(line)
@@ -345,11 +375,14 @@ class DetailActivity : AppCompatActivity() {
         override fun onBdtInfo(reply: BdtInfoReply) =
             logPolicy("getBDTInfo [" + reply.serviceOperationPointReference + "]: " + if (reply.succeeded) "${reply.windowStart} to ${reply.windowEnd}" else "null (" + reply.reason + ")")
 
-        override fun onPolicyActivation(reply: PolicyActivationReply) = logPolicy(
-            "activatePolicy [" + reply.serviceOperationPointReference + "]: " + if (reply.succeeded)
-                "dl ${reply.recommendedDownlinkBitRate} ul ${reply.recommendedUplinkBitRate} windows ${reply.grantedBackgroundDataTransferWindows.size} L4S ${reply.l4SEnabled} QoSmon ${reply.qoSMonitoringEnabled}"
-            else "null (" + reply.reason + ")"
-        )
+        override fun onPolicyActivation(reply: PolicyActivationReply) {
+            logPolicy(
+                "activatePolicy [" + reply.serviceOperationPointReference + "]: " + if (reply.succeeded)
+                    "dl ${reply.recommendedDownlinkBitRate} ul ${reply.recommendedUplinkBitRate} windows ${reply.grantedBackgroundDataTransferWindows.size} L4S ${reply.l4SEnabled} QoSmon ${reply.qoSMonitoringEnabled}"
+                else "null (" + reply.reason + ")"
+            )
+            if (reply.succeeded) updateEnablement(reply.l4SEnabled, reply.qoSMonitoringEnabled)
+        }
 
         override fun onPolicyDeactivation(mediaDeliverySessionId: String?, succeeded: Boolean, reason: String?) {
             logPolicy("deactivatePolicy: $succeeded" + (reason?.let { " ($it)" } ?: ""))
@@ -357,8 +390,13 @@ class DetailActivity : AppCompatActivity() {
             if (succeeded) limitVideoBitrate(BitRateRecommendationUse.NO_CEILING)
         }
 
-        override fun onDynamicPolicyStatus(mediaDeliverySessionId: String?, status: DynamicPolicyStatus?) =
+        override fun onDynamicPolicyStatus(mediaDeliverySessionId: String?, status: DynamicPolicyStatus?) {
             logPolicy("currentDynamicPolicies: " + (status?.let { "[" + it.serviceOperationPointReference + "] windows ${it.grantedBackgroundDataTransferWindows.size} L4S ${it.l4SEnabled} QoSmon ${it.qoSMonitoringEnabled} results ${it.qoSMonitoringResults}" } ?: "none"))
+            if (status != null) {
+                updateEnablement(status.l4SEnabled, status.qoSMonitoringEnabled)
+                status.qoSMonitoringResults?.let { showQosResults(QosMonitoringReportJson.toJson(it)) }
+            }
+        }
     }
 
     private val networkAssistanceListener = object : NetworkAssistanceListener {

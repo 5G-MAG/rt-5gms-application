@@ -312,6 +312,17 @@
                 </GridLayout>
 
                 <TextView
+                    android:id="@+id/policyQosState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@color/card_dark"
+                    android:fontFamily="monospace"
+                    android:padding="12dp"
+                    android:textColor="@color/on_surface_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
                     android:id="@+id/policyLog"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
