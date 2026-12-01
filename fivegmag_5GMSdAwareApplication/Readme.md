@@ -41,26 +41,43 @@ git clone https://github.com/5G-MAG/rt-5gms-application.git
 ## Install dependencies
 
 The 5GMSd-Aware Application requires
-the [Common Android Library](https://github.com/5G-MAG/rt-5gms-common-android-library) and
-the [Media Stream Handler](https://github.com/5G-MAG/rt-5gms-media-stream-handler) to run.
+the [Common Android Library](https://github.com/5G-MAG/rt-5gms-common-android-library),
+the [Media Stream Handler](https://github.com/5G-MAG/rt-5gms-media-stream-handler) and
+the [Media Session Handler](https://github.com/5G-MAG/rt-5gms-media-session-handler) to run.
 
-Both are included as Maven dependencies in the `build.gradle`:
+All three are included as Maven dependencies in the `build.gradle`:
 
 ````
 dependencies {
    implementation 'com.fivegmag:a5gmscommonlibrary:1.0.0'
    implementation 'com.fivegmag:a5gmsmediastreamhandler:1.0.0'
+   implementation 'com.fivegmag:a5gmsmediasessionhandler:1.0.0'
 }
 ````
 
 Note that the version number (in the example above it is set to `1.0.0`) might differ depending on
 the version of the 5GMS Aware Application.
 
-To install these two dependencies follow the corresponding installation guides in the Readme
-documentation of both projects. Make sure to publish both of them to a local Maven repository:
+To install these dependencies follow the corresponding installation guides in the Readme
+documentation of the projects. Make sure to publish all of them to a local Maven repository
+(`./gradlew publishToMavenLocal`):
 
 * [Common Android Library](https://github.com/5G-MAG/rt-5gms-common-android-library#publish-to-local-maven-repository)
 * [Media Stream Handler](https://github.com/5G-MAG/rt-5gms-media-stream-handler#publish-to-local-maven-repository)
+* [Media Session Handler](https://github.com/5G-MAG/rt-5gms-media-session-handler#embedding-the-media-session-handler-in-an-application)
+
+The standalone Media Session Handler application is not needed. If it is installed as well, the Media Stream Handler still uses the
+Media Session Handler of this application (see the README of the Media Stream Handler).
+
+### Merged manifest
+
+Verified for this application by the build: the merged manifest (`app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml`)
+holds `com.fivegmag.a5gmsmediasessionhandler.ServiceUrlActivity` with the intent filter `ACTION_VIEW`, categories `DEFAULT` and
+`BROWSABLE`, schemes `https` and `http`, host `launch.3gppservices.org`, path `/ms` and path prefix `/ms/`, the exported service
+`com.fivegmag.a5gmsmediasessionhandler.service.MediaSessionHandlerMessengerService` (action
+`com.fivegmag.a5gmsmediasessionhandler.Service`) and the permissions of the library; the only launcher activity is `MainActivity` of this
+application. Behaviour on a device (the system chooser when several applications register the URL handler, the launch of a URL from a
+browser) was not tested here.
 
 ## Building
 
@@ -73,6 +90,15 @@ cd fivegmag_5GMSdAwareApplication/
 
 The resulting `apk` bundles can be found in `fivegmag_5GMSdAwareApplication/app/build/outputs/apk`.
 The debug build is located in `debug` folder the release build in the `release` folder.
+
+## Handling of 3GPP Service URLs
+
+How an application hands a 3GPP Service URL to the embedded Media Session Handler, and what is specification text and what is
+design, is described in the README of the Media Session Handler (section "Handling 3GPP Service URLs in an application that embeds
+the library"). In this sample application the URL is not detected by its syntax: `DetailActivity` receives it as the extra
+`detail_service_url` and hands it over with `MediaSessionHandlerAdapter.launchServiceUrl()` or, as a request by intent,
+`serviceUrlIntent()`. A URL opened from outside reaches `ServiceUrlActivity` of the library directly. The player of the application
+(the Media Stream Handler) is what plays the media; without it only session handling and policy happen.
 
 ## Install
 

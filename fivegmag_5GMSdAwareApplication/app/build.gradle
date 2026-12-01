@@ -78,6 +78,8 @@ dependencies {
     // 5G-MAG
     implementation 'com.fivegmag:a5gmscommonlibrary:1.4.0'
     implementation 'com.fivegmag:a5gmsmediastreamhandler:1.4.0'
+    // the Media Session Handler as a library: no separate Media Session Handler application is needed
+    implementation 'com.fivegmag:a5gmsmediasessionhandler:1.4.0'
 }
 
 task CaptureLibraryVersion {
