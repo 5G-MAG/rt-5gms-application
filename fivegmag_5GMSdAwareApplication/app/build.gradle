@@ -33,6 +33,12 @@ android {
     kotlin {
         jvmToolchain(17)
     }
+    testOptions {
+        unitTests {
+            // the unit tests of the Activities run on the JVM with Robolectric and need the resources of the application
+            includeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -62,6 +68,7 @@ dependencies {
     implementation 'androidx.core:core-splashscreen:1.2.0'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 
