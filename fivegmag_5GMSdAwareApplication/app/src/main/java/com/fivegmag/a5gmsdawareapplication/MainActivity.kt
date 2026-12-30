@@ -57,6 +57,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.simplexml.SimpleXmlConverterFactory
 import java.io.InputStream
 import java.net.URI
+import java.net.URISyntaxException
 
 const val TAG_AWARE_APPLICATION = "5GMS Aware Application"
 
@@ -375,7 +376,14 @@ class MainActivity : AppCompatActivity() {
      */
     private fun loadM8Source(source: M8Source) {
         val m8Url = source.m8Url
-        val selectedUri = URI(m8Url)
+        val selectedUri = try {
+            URI(m8Url)
+        } catch (e: URISyntaxException) {
+            // a source of which the address is not an address (the configuration that the application ships has a placeholder): the page stays without content
+            Log.e(TAG_AWARE_APPLICATION, "Source ${source.name} has no usable address: ${e.message}")
+            showEmptyState()
+            return
+        }
         if (selectedUri.isAbsolute) {
             setM8DataViaEndpoint(m8Url, source)
         } else {
