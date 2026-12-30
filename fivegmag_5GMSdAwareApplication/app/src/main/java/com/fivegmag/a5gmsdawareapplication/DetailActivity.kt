@@ -224,7 +224,13 @@ class DetailActivity : AppCompatActivity() {
             }
         }
         adapter.initialize(this) {
-            onConnectionToMediaSessionHandlerEstablished()
+            if (isPlaying && mediaSessionHandlerAdapter === adapter) {
+                onConnectionToMediaSessionHandlerEstablished()
+            } else {
+                // the connection arrives after the screen has stopped, or after a later tap has made another adapter: no session is started for it, and
+                // the library, which marks the instance connected on arrival, closes it
+                adapter.reset()
+            }
         }
         showQosState()
     }
