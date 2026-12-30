@@ -178,4 +178,30 @@ class MainActivityAnnouncementUnitTest {
         assertEquals(listOf("/app_config.json", "/m8-b.json", "/meta-b.json"), requestedPaths.toList())
         assertEquals(listOf("Beta Film"), cardTitles(activity, "Movies"))
     }
+
+    private fun announcementWithMembers(m5Member: String) = """{$m5Member"serviceList":[
+        {"externalServiceId":"svc-1","name":"Alpha","entryPoints":[
+            {"locator":"http://m4.example/x/manifest.mpd","contentType":"application/dash+xml","profiles":[]}]}]}"""
+
+    /** The base URL of the Media Session Handler that the landing page gives to the detail screen of the first card, for an announcement with the member */
+    private fun m5BaseUrlOfTheFirstCard(m5Member: String): String? {
+        bodies["/m8.json"] = announcementWithMembers(m5Member)
+        bodies["/metadata.json"] = metadata("Alpha", "Alpha Film")
+        configure(null, listOf(Triple("Source", "/m8.json", "/metadata.json")))
+        val activity = start().get()
+        waitFor("the service list on the screen") { itemCount(activity) > 0 }
+        return tapTheHeroBanner(activity).getStringExtra(DetailActivity.EXTRA_M5_BASE_URL)
+    }
+
+    // A string that the announcement gives as the JSON literal null is no text: the application has the empty string, not the four letters of the literal
+    @Test
+    fun case_55f677ed2e94_aStringThatTheAnnouncementGivesAsNullIsEmptyNotTheTextNull() {
+        assertEquals("", m5BaseUrlOfTheFirstCard("\"m5BaseUrl\":null,"))
+    }
+
+    // The same for a string that the announcement leaves out
+    @Test
+    fun case_55f677ed2e94_aStringThatTheAnnouncementLeavesOutIsEmptyNotTheTextNull() {
+        assertEquals("", m5BaseUrlOfTheFirstCard(""))
+    }
 }
