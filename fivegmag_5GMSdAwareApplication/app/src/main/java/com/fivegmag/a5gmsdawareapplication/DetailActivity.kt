@@ -558,6 +558,7 @@ class DetailActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
             mediaDeliverySessionIdentifier?.let { mediaSessionHandlerAdapter?.destroyMediaDeliverySession(it) }
+            destroyMediaPlayer()
             mediaDeliverySessionIdentifier = null
             // destroying the first session leaves the second one active; the second is destroyed afterwards
             secondSessionIdentifier?.let { id ->
@@ -569,6 +570,22 @@ class DetailActivity : AppCompatActivity() {
             isPlaying = false
             showPoster()
         }
+    }
+
+    /** The Media Player of the session ends with it: destroy() puts it in the state IDLE and the instance no longer exists, a tap on Play makes another */
+    private fun destroyMediaPlayer() {
+        val player = exoPlayerAdapter ?: return
+        try {
+            player.destroy(mediaDeliverySessionIdentifier)
+        } catch (_: IllegalArgumentException) {
+            // the Media Player has not been told the identifier that the Media Session Handler nominated (the trigger of the playback has not arrived)
+            try {
+                player.destroy(null)
+            } catch (_: Exception) {
+            }
+        } catch (_: Exception) {
+        }
+        exoPlayerAdapter = null
     }
 
     private fun deserializeServiceListEntry(json: String): ServiceListEntry {
