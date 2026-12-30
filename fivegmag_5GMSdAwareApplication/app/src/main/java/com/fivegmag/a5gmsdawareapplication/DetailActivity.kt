@@ -184,6 +184,17 @@ class DetailActivity : AppCompatActivity() {
         }
     }
 
+    /** The screen as it is before the user taps Play: the poster, the Play button that starts a session, and no panel of a session */
+    private fun showPoster() {
+        playerView.visibility = View.GONE
+        representationInfo.visibility = View.GONE
+        posterImage.visibility = View.VISIBLE
+        posterGradient.visibility = View.VISIBLE
+        playButton.isEnabled = true
+        playButton.text = getString(R.string.play_button)
+        findViewById<View>(R.id.policyPanel).visibility = View.GONE
+    }
+
     private fun startPlayback() {
         if (serviceListEntryJson.isEmpty() && serviceUrl == null) return
 
@@ -550,6 +561,7 @@ class DetailActivity : AppCompatActivity() {
             secondSessionIdentifier = null
             mediaSessionHandlerAdapter?.reset()
             isPlaying = false
+            showPoster()
         }
     }
 

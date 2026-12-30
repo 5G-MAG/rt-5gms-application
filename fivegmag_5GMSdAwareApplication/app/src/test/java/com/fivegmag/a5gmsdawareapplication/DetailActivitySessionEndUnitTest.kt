@@ -89,4 +89,27 @@ class DetailActivitySessionEndUnitTest {
         assertEquals(listOf(session), ended.map { it.data.getString(Keys.MEDIA_DELIVERY_SESSION_IDENTIFIER) })
     }
 
+    // TS 26.501 clause 4.2.2: the 5GMSd-Aware Application acts on user input; the Play button starts the session. After the session has ended with the screen
+    // stopped, a user who comes back to the screen finds the Play button that starts the session again, not a player that has nothing to play
+    @Test
+    fun case_84eac1672d59_afterTheSessionHasEndedTheUserCanStartItAgainWithThePlayButton() {
+        val controller = play(intent(false))
+        handler.notify(SessionHandlerEvents.Notification.SESSION_HANDLING_ACTIVATED, session)
+        val playLabel = controller.get().getString(R.string.play_button)
+        controller.pause().stop()
+        idle()
+        controller.restart().start().resume()
+        idle()
+        val activity = controller.get()
+        val button = activity.findViewById<Button>(R.id.playButton)
+        assertTrue("the Play button works again", button.isEnabled)
+        assertEquals(playLabel, button.text.toString())
+        assertEquals("the poster is back", View.VISIBLE, activity.findViewById<View>(R.id.detailPosterImage).visibility)
+        assertEquals("the player is gone", View.GONE, activity.findViewById<View>(R.id.detailPlayerView).visibility)
+        assertEquals("no panel of a session that has ended", View.GONE, activity.findViewById<View>(R.id.policyPanel).visibility)
+        val starts = handler.messagesOfType(Types.START_PLAYBACK_BY_SERVICE_LIST_ENTRY_MESSAGE).size
+        button.performClick()
+        idle()
+        assertEquals("a second tap starts a second session", starts + 1, handler.messagesOfType(Types.START_PLAYBACK_BY_SERVICE_LIST_ENTRY_MESSAGE).size)
+    }
 }
