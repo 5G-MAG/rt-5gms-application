@@ -223,6 +223,8 @@ class DetailActivity : AppCompatActivity() {
     private val generalSessionListener = object : GeneralSessionListener {
         override fun onMediaDeliverySessionCreated(mediaDeliverySessionIdentifier: String?, sessionHandlingState: String?) {
             Log.i("5GMS-App", "createMediaDeliverySession: [$mediaDeliverySessionIdentifier] $sessionHandlingState")
+            // the identifier is the return value of createMediaDeliverySession(): the session is destroyed when the screen stops, whether it was activated or not
+            if (mediaDeliverySessionIdentifier != null) this@DetailActivity.mediaDeliverySessionIdentifier = mediaDeliverySessionIdentifier
         }
 
         override fun onSessionStatus(mediaDeliverySessionIdentifier: String?, contentIdentifier: String?, sessionHandlingState: String?) {
