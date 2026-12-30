@@ -499,7 +499,7 @@ class MainActivity : AppCompatActivity() {
                             val jsonObject: JsonObject =
                                 Json.parseToJsonElement(resource).jsonObject
                             val m5BaseUrl: String =
-                                replaceDoubleTicks(jsonObject["m5BaseUrl"].toString())
+                                stringOf(jsonObject["m5BaseUrl"])
                             val jsonServiceList = jsonObject["serviceList"]?.jsonArray
                             m8Data = jsonServiceList?.let { createM8Model(m5BaseUrl, it) }!!
                             onM8DataChanged(source)
@@ -540,7 +540,7 @@ class MainActivity : AppCompatActivity() {
             val inputStream: InputStream = assets.open(url)
             json = inputStream.bufferedReader().use { it.readText() }
             val jsonObject: JsonObject = Json.parseToJsonElement(json).jsonObject
-            val m5BaseUrl: String = replaceDoubleTicks(jsonObject["m5BaseUrl"].toString())
+            val m5BaseUrl: String = stringOf(jsonObject["m5BaseUrl"])
             val jsonServiceList = jsonObject["serviceList"]?.jsonArray
             m8Data = jsonServiceList?.let { createM8Model(m5BaseUrl, it) }!!
             onM8DataChanged(source)
@@ -550,8 +550,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun replaceDoubleTicks(value: String): String {
-        return value.replace("\"", "")
+    /** The text of a string of the announcement, as the provider wrote it: without the quotation marks and the escapes of its JSON form */
+    private fun stringOf(element: JsonElement?): String {
+        return if (element is JsonPrimitive && element !is JsonNull) element.content else ""
     }
 
     private fun createM8Model(m5BaseUrl: String, jsonServiceList: JsonArray): M8Model {
@@ -560,9 +561,9 @@ class MainActivity : AppCompatActivity() {
         for (serviceListEntry in jsonServiceList) {
             val itemAsJsonObject = Json.parseToJsonElement(serviceListEntry.toString()).jsonObject
             val name: String =
-                replaceDoubleTicks(itemAsJsonObject["name"].toString())
+                stringOf(itemAsJsonObject["name"])
             val externalServiceId =
-                replaceDoubleTicks(itemAsJsonObject["externalServiceId"].toString())
+                stringOf(itemAsJsonObject["externalServiceId"])
 
             val entryPoints = ArrayList<EntryPoint>()
             val entryPointList = itemAsJsonObject["entryPoints"]?.jsonArray

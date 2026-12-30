@@ -139,6 +139,23 @@ class MainActivityAnnouncementUnitTest {
         return data.getParcelable("serviceListEntry")!!
     }
 
+    // TS 26.501 clause 5.1 (item 4): the Service Access Information, or a reference to it, is provided with the service announcement information at M8d; the
+    // external service identifier of the entry is the one that the Media Session Handler cites at M5, so it reaches the Media Session Handler as the provider wrote it
+    @Test
+    fun case_55f677ed2e94_theNameAndTheExternalServiceIdentifierOfAnAnnouncedServiceReachTheMediaSessionHandlerAsTheProviderWroteThem() {
+        bodies["/m8.json"] = announcement(quotedName, quotedId)
+        bodies["/metadata.json"] = metadata(quotedName, "Das Wort")
+        configure(null, listOf(Triple("Quoted", "/m8.json", "/metadata.json")))
+        val activity = start().get()
+        waitFor("the service list on the screen") { itemCount(activity) > 0 }
+        assertEquals("the metadata is found by the name that the provider wrote", listOf("Das Wort"), cardTitles(activity, "Movies"))
+        val detail = Robolectric.buildActivity(DetailActivity::class.java, tapTheHeroBanner(activity)).setup().get()
+        detail.findViewById<Button>(R.id.playButton).performClick()
+        idle()
+        val given = handler.lastOfType(Types.START_PLAYBACK_BY_SERVICE_LIST_ENTRY_MESSAGE).entry()
+        assertEquals(quotedId, given.externalServiceId)
+        assertEquals(quotedName, given.name)
+    }
 
     // The user chose the second source of the configuration: the page that the user refreshes is the page of that source
     @Test
