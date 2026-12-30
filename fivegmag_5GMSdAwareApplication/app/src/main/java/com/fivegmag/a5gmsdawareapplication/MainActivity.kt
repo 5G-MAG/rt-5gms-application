@@ -152,7 +152,8 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.setColorSchemeResources(R.color.fivegmag_blue)
         swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.surface_dark_elevated)
         swipeRefresh.setOnRefreshListener {
-            loadAppConfig()
+            // the page of the source that the user chose is refreshed, not the page of the first source of the configuration
+            loadAppConfig(currentSource?.name)
         }
 
         categoryRowAdapter = CategoryRowAdapter { item ->
